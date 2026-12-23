@@ -5,9 +5,9 @@ public-side release artifacts preserving their credential structure versions ver
 
 - `releases/credential-structure-v1-v2/` — carbon-metering result sealing (`tanzuji/*`,
   formerly `meter/*`), with the original `meter-2026-12-21-01` credential (v:1) and
-  the current `tanzuji-2026-12-23-01` credential (v:2, `seq_alloc [1, 10000]`).
+  the v:2 `tanzuji-2026-12-23-01` credential (`seq_alloc [1, 10000]`), and the current v:3 paired credential `tanzuji-2026-12-24-v3-01` (`intent_template rttp://*.tanzuji.iqa`).
 - `tanzuji-org/releases/credential-structure-v1-v2/` — carbon-methodology declaration
-  sealing (`tanzuji-org/*`), with the v:1 and v:2 root-signed credentials.
+  sealing (`tanzuji-org/*`), with the v:1 and v:2 root-signed credentials and the current v:3 paired credential `tanzuji-org-2026-12-24-v3-01`.
 
 Each directory carries the sealed release tarball, `SHA256SUMS` and `PROVENANCE.md`.
 All bytes are public material only: root public key, root-signed Organ Authorization
