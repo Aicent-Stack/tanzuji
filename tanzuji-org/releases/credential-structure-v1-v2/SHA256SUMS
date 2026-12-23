@@ -1,0 +1,6 @@
+00c0776e886875bde72134cf76525325fe85276a2a14afd6937796f4bda35ab6  credentials/v1/tanzuji-org-2026-12-22-01.json
+d47897cb9b1cd6930fbc5de8a2281f36729be9c494ad45b3463a392c5398462f  seal/verify.html
+da5b35b8bda721d9c083e98c4505b4e5a7c70a8816cfa6efbce228015f3bba05  root_pub.hex
+da5b35b8bda721d9c083e98c4505b4e5a7c70a8816cfa6efbce228015f3bba05  seal/root_pub.hex
+ed02a248fbe3ef68dd1f89309e3cd09d7422b7dac43b4ee07a27c6b12cb1b27f  credentials/v2/tanzuji-org-2026-12-22-01.json
+ed02a248fbe3ef68dd1f89309e3cd09d7422b7dac43b4ee07a27c6b12cb1b27f  seal/credential.json
