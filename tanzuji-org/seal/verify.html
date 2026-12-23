@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tanzuji.org — offline verifier</title>
+<meta name="description" content="Recompute a tanzuji-org/* sealed methodology declaration offline from the receipt bytes, root public key and Organ Authorization credential.">
+<link rel="icon" type="image/png" href="/assets/1.0.png">
+<link rel="shortcut icon" href="/assets/1.0.png" type="image/png">
+<link rel="stylesheet" href="/seal/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">tanzuji.org <span>| Carbon Footprint &amp; Brand Ecosystem</span></a>
+  <nav class="topnav">
+    <a href="/">首页 &middot; Home</a>
+    <a href="/seal/">方法声明 &middot; Method seal</a>
+    <a class="here" href="/seal/verify">离线验证 &middot; Verify</a>
+    <a href="/seal/credential.json">凭证 &middot; Credential</a>
+    <a href="/docs/">Docs &middot; Field note</a>
+    <a href="https://iqa.org/landings/" target="_blank" rel="noopener">Landings</a>
+  </nav>
+</header>
+<main>
+<p class="sub">tanzuji.org &middot; Offline Verifier</p>
+<a class="back" href="/seal/">&larr; Back to the sealing page</a>
+<h1>Verify a sealed methodology declaration offline</h1>
+<p>Paste the full receipt from the sealing page. Verification uses only the receipt bytes, the root public key and the credential &mdash; step by step, with no callback and no reliance on the issuer being online.</p>
+<div class="grid">
+<div class="card">
+<h2>Recompute the record</h2>
+<textarea id="inp" placeholder="Paste sealed record JSON here"></textarea>
+<button type="button" id="vbtn">VERIFY RECORD</button>
+<div class="status" id="vstatus"></div>
+<pre id="vjson" style="display:none;position:relative;background:#0d0f12;padding:12px;color:#9ca3af;font:12px monospace;margin-top:10px"></pre>
+</div>
+<div class="card">
+<h2>Independent checks</h2>
+<p>1 &middot; Root public key verifies the authorization credential signature.</p>
+<p>2 &middot; Credential scope is <code>tanzuji-org/*</code> and its scoped key fingerprint matches the receipt.</p>
+<p>3 &middot; The scoped key verifies the canonical record signature; any altered field fails.</p>
+<p>4 &middot; The derived <code>iqa://</code> address is recomputed from the record bytes.</p>
+<div class="warn">Credential: <code id="serial"></code> &middot; scope <code>tanzuji-org/*</code> &middot; root epoch <code>2026-12</code>. Public material: <a href="/seal/credential.json">credential.json</a> &middot; <a href="/seal/root_pub.hex">root_pub.hex</a>.</div>
+</div>
+</div>
+</main>
+<footer><p>Published openly by the RTTP &amp; IQA community. The schemes are under review; no standardization, adoption or joint ownership is claimed. Live cases are demonstrations, not operated businesses.</p></footer>
+<script>
+const IQA_REFUSAL_SEAL = "<svg width=\"118\" height=\"118\" viewBox=\"0 0 120 120\" role=\"img\" aria-label=\"IQA seal (not verified)\"\n       style=\"position:absolute;right:14px;bottom:14px;width:112px;height:112px;opacity:.6\">\n    <defs>\n      <path id=\"refusalArcTop\" d=\"M 16.5,71.6 A 45,45 0 1 1 103.5,71.6\"/>\n      <path id=\"refusalArcBot\" d=\"M 15,60 A 45,45 0 0 0 105,60\"/>\n    </defs>\n    <circle cx=\"60\" cy=\"60\" r=\"57\" fill=\"none\" stroke=\"#9ca3af\" stroke-width=\"2\"/>\n    <circle cx=\"60\" cy=\"60\" r=\"52\" fill=\"none\" stroke=\"#9ca3af\" stroke-width=\"0.8\" opacity=\".75\"/>\n    <circle cx=\"60\" cy=\"60\" r=\"31\" fill=\"none\" stroke=\"#9ca3af\" stroke-width=\"0.8\" opacity=\".75\"/>\n    <text font-family=\"Georgia,serif\" font-size=\"6.8\" fill=\"#9ca3af\" letter-spacing=\"0.9\">\n      <textPath href=\"#refusalArcTop\" startOffset=\"50%\" text-anchor=\"middle\">IDENTITY &#183; QUALITY &#183; ASSURANCE</textPath>\n    </text>\n    <text font-family=\"Georgia,serif\" font-size=\"7.2\" fill=\"#9ca3af\" letter-spacing=\"1.1\">\n      <textPath href=\"#refusalArcBot\" startOffset=\"50%\" text-anchor=\"middle\">SEALED ARTIFACTS &#183; IQA.ORG</textPath>\n    </text>\n    <circle cx=\"15\" cy=\"60\" r=\"1.7\" fill=\"#9ca3af\"/>\n    <circle cx=\"105\" cy=\"60\" r=\"1.7\" fill=\"#9ca3af\"/>\n    <text x=\"60\" y=\"69\" font-family=\"Georgia,serif\" font-size=\"23\" font-weight=\"bold\" fill=\"#9ca3af\"\n          text-anchor=\"middle\" letter-spacing=\"3\">IQA</text>\n  </svg>"
+function refusalRecord(rec, reason){
+  const o = {result: reason};
+  [["observed_scope","scope"],["observed_serial","cred_serial"],["observed_seal_seq","seal_seq"],["observed_address","address"],["observed_root_epoch","root_epoch"],["observed_scoped_fp","scoped_fp"]]
+    .forEach(([k,src]) => { if (rec && rec[src] !== undefined && rec[src] !== null) o[k] = rec[src]; });
+  o.checked_at = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+  return o;
+}
+const IQA_SEAL = "<svg width=\"118\" height=\"118\" viewBox=\"0 0 120 120\" role=\"img\" aria-label=\"IQA seal\"\n       style=\"position:absolute;right:14px;bottom:14px;width:112px;height:112px;opacity:.95\">\n    <defs>\n      <path id=\"sealArcTop\" d=\"M 16.5,71.6 A 45,45 0 1 1 103.5,71.6\"/>\n      <path id=\"sealArcBot\" d=\"M 15,60 A 45,45 0 0 0 105,60\"/>\n    </defs>\n    <circle cx=\"60\" cy=\"60\" r=\"57\" fill=\"none\" stroke=\"#d4af37\" stroke-width=\"2\"/>\n    <circle cx=\"60\" cy=\"60\" r=\"52\" fill=\"none\" stroke=\"#d4af37\" stroke-width=\"0.8\" opacity=\".75\"/>\n    <circle cx=\"60\" cy=\"60\" r=\"31\" fill=\"none\" stroke=\"#d4af37\" stroke-width=\"0.8\" opacity=\".75\"/>\n    <text font-family=\"Georgia,serif\" font-size=\"6.8\" fill=\"#d4af37\" letter-spacing=\"0.9\">\n      <textPath href=\"#sealArcTop\" startOffset=\"50%\" text-anchor=\"middle\">IDENTITY &#183; QUALITY &#183; ASSURANCE</textPath>\n    </text>\n    <text font-family=\"Georgia,serif\" font-size=\"7.2\" fill=\"#d4af37\" letter-spacing=\"1.1\">\n      <textPath href=\"#sealArcBot\" startOffset=\"50%\" text-anchor=\"middle\">SEALED ARTIFACTS &#183; IQA.ORG</textPath>\n    </text>\n    <circle cx=\"15\" cy=\"60\" r=\"1.7\" fill=\"#d4af37\"/>\n    <circle cx=\"105\" cy=\"60\" r=\"1.7\" fill=\"#d4af37\"/>\n    <text x=\"60\" y=\"69\" font-family=\"Georgia,serif\" font-size=\"23\" font-weight=\"bold\" fill=\"#d4af37\"\n          text-anchor=\"middle\" letter-spacing=\"3\">IQA</text>\n  </svg>";
+function post(url,body){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().then(j=>({status:r.status,body:j})))}
+fetch('/seal/credential.json').then(r=>r.json()).then(c=>{document.getElementById('serial').textContent=c.serial}).catch(()=>{});
+try{const last=sessionStorage.getItem('tanzuji_last_receipt');if(last)document.getElementById('inp').value=last}catch(_){}
+document.getElementById('vbtn').addEventListener('click',async()=>{
+ const st=document.getElementById('vstatus');st.textContent='verifying...';st.className='status';
+ try{const rec=JSON.parse(document.getElementById('inp').value);const r=await post('/seal/api/verify',{receipt:rec});
+  st.textContent=(r.body.ok?'VERIFIED':'FAIL')+' · '+r.body.why;
+  const vj=document.getElementById('vjson');
+  vj.style.display=r.body.ok?'block':'none';
+  vj.innerHTML = r.body.ok
+    ? JSON.stringify({scope:r.body.scope,serial:r.body.serial,result:r.body.why,organ_stamp:r.body.organ_stamp,verification_path:r.body.verification_path,intent_uri:r.body.intent_uri,route_shard:r.body.route_shard,canonical_digest:r.body.canonical_digest,seal_seq:r.body.seal_seq,seq_budget:(r.body.seal_seq!=null&&r.body.seq_alloc?r.body.seal_seq+' / '+r.body.seq_alloc[1]:null), seq_alloc_range:r.body.seq_alloc},null,2)+IQA_SEAL
+    : JSON.stringify(refusalRecord(rec, r.body.why),null,2)+IQA_REFUSAL_SEAL;
+  st.textContent += r.body.ok
+    ? ((r.body.organ_stamp ? ' | '+r.body.organ_stamp : '') + (r.body.seal_seq!=null ? ' · seal_seq '+r.body.seal_seq+' / '+(r.body.seq_alloc?r.body.seq_alloc[1]:'?') : ''))
+    : (' | Offline check: not verified (fail closed) · '+r.body.why+' · '+refusalRecord(rec, r.body.why).checked_at);st.className='status '+(r.body.ok?'ok':'bad');
+ }catch(err){st.textContent='BAD JSON · '+err;st.className='status bad'}
+});
+</script>
+<!-- Matomo -->
+<script>
+  var _paq = window._paq = window._paq || [];
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="//paas.tanzuji.com/";
+    _paq.push(['setTrackerUrl', u+'matomo.php']);
+    _paq.push(['setSiteId', '1']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+</body></html>
